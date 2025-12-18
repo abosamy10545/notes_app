@@ -34,50 +34,70 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: true,
         backgroundColor: AppColors.appBarBackground,
       ),
-      body: ListView(
-        children: [
-          Container(
-            alignment: Alignment.center,
-            margin: EdgeInsets.all(15),
-            padding: EdgeInsets.all(15),
-
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: const Color.fromARGB(255, 255, 255, 255),
-              borderRadius: BorderRadius.circular(15),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.secondaryText,
-                  offset: Offset(2, 2),
-                  blurRadius: 5,
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Title:',
-                      style: TextStyle(color: AppColors.primaryText),
-                    ),
-                    IconButton(
-                      onPressed: () {},
-                      icon: Icon(Icons.delete, color: AppColors.iconPrimary),
-                    ),
-                  ],
-                ),
-                Text(
-                  'Description:',
-                  style: TextStyle(color: AppColors.primaryText),
-                ),
-              ],
-            ),
-          ),
-        ],
+      body: FutureBuilder(
+        future: DatabaseHelper.instance.getTask(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(child: CircularProgressIndicator());
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return Center(child: Text('NO Notes Yet'));
+          } else {
+            return ListView.builder(
+              itemCount: snapshot.data!.length,
+              itemBuilder: (context, index) {
+                return Container(
+                  alignment: Alignment.center,
+                  margin: EdgeInsets.all(15),
+                  padding: EdgeInsets.all(15),
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color.fromARGB(255, 255, 255, 255),
+                    borderRadius: BorderRadius.circular(15),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.secondaryText,
+                        offset: Offset(2, 2),
+                        blurRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Title:${snapshot.data![index].title}',
+                            style: TextStyle(color: AppColors.primaryText),
+                          ),
+                          IconButton(
+                            onPressed: () async {
+                              await DatabaseHelper.instance.deleteTask(
+                                snapshot.data![index].id!,
+                              );
+                              setState(() {});
+                            },
+                            icon: Icon(
+                              Icons.delete,
+                              color: AppColors.iconPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'Description:${snapshot.data![index].description}',
+                        style: TextStyle(color: AppColors.primaryText),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          }
+        },
       ),
+
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.fabBackground,
         onPressed: () {},
@@ -142,6 +162,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       ElevatedButton(
                         onPressed: () {
+                          titleController.clear();
+                          descriptionController.clear();
                           Navigator.pop(context);
                         },
                         style: ButtonStyle(
